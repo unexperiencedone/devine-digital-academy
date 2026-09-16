@@ -1,28 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Playfair_Display, DM_Sans, DM_Mono } from "next/font/google";
+import { jsonLd } from "./jsonld";
 import "./globals.css";
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  weight: ["400", "500", "600", "700", "800", "900"],
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-const dmMono = DM_Mono({
-  subsets: ["latin"],
-  variable: "--font-dm-mono",
-  weight: ["400", "500"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Devine Digital Academy — Master Digital Marketing & Work From Home for ₹999",
@@ -92,58 +71,17 @@ export const metadata: Metadata = {
   },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Course",
-  "name": "Digital Marketing Certification Course",
-  "description": "Basic to Advanced practical digital marketing training in Hindi. Learn Facebook & Instagram Ads, Google Ads, client closing, and freelancing for just ₹999.",
-  "provider": {
-    "@type": "Organization",
-    "name": "Devine Digital Academy",
-    "url": "https://devinedigitalacademy.co.in",
-    "logo": "https://devinedigitalacademy.co.in/devine_logo.png"
-  },
-  "creator": {
-    "@type": "Person",
-    "name": "Mr. Vivek Maurya",
-    "jobTitle": "Co-Founder, Digital Marketing Consultant"
-  },
-  "offers": {
-    "@type": "Offer",
-    "price": "999",
-    "priceCurrency": "INR",
-    "category": "Paid",
-    "availability": "https://schema.org/InStock",
-    "url": "https://devinedigitalacademy.co.in"
-  },
-  "educationalLevel": "Beginner to Advanced",
-  "courseCode": "DDA-DM-01",
-  "educationalCredentialAwarded": "Digital Marketing Academy Completion Certificate",
-  "inLanguage": "hi",
-  "syllabusSections": [
-    {
-      "@type": "Syllabus",
-      "name": "Digital Marketing Fundamentals"
-    },
-    {
-      "@type": "Syllabus",
-      "name": "Facebook & Instagram Ads Setup"
-    },
-    {
-      "@type": "Syllabus",
-      "name": "Google Ads Basics Training"
-    },
-    {
-      "@type": "Syllabus",
-      "name": "Freelancing Business Setup (Fiverr, Upwork)"
-    }
-  ]
-};
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${dmSans.variable} ${dmMono.variable}`}>
-      <head />
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>
         <Script id="fb-pixel" strategy="afterInteractive">
           {`

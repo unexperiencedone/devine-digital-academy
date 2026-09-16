@@ -177,7 +177,7 @@ export default function Home() {
     setIsSubmitting(false);
     setIsModalOpen(false);
 
-    window.location.href = prefilledUrl;
+    window.location.assign(prefilledUrl);
   };
 
   const siteUrl = "https://devinedigitalacademy.co.in";

@@ -53,21 +53,58 @@ test('Devine Digital Academy landing page content and integrity tests', async (t
     assert.ok(pageContent.includes('YqWambOuoC0'), 'Doshant Singh success story video embed ID is missing');
   });
 
+  await t.test('JSON-LD structured data exists and is complete', () => {
+    const jsonLdPath = path.join(projectRoot, 'app', 'jsonld.ts');
+    assert.ok(fs.existsSync(jsonLdPath), 'app/jsonld.ts does not exist');
+    const jsonLdContent = fs.readFileSync(jsonLdPath, 'utf-8');
+
+    // Schema types present in @graph
+    assert.ok(jsonLdContent.includes('"@type": "WebSite"'), 'WebSite schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "EducationalOrganization"'), 'EducationalOrganization schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "Person"'), 'Person schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "Course"'), 'Course schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "FAQPage"'), 'FAQPage schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "VideoObject"'), 'VideoObject schema missing');
+    assert.ok(jsonLdContent.includes('"@type": "BreadcrumbList"'), 'BreadcrumbList schema missing');
+
+    // Brand and Academy details
+    assert.ok(jsonLdContent.includes('Devine Digital Academy'), 'Brand Devine Digital Academy is missing');
+    assert.ok(jsonLdContent.includes('Mr. Vivek Maurya'), 'Instructor Mr. Vivek Maurya is missing');
+    assert.ok(jsonLdContent.includes('"price": "999"'), 'Course price ₹999 is missing');
+    assert.ok(jsonLdContent.includes('"inLanguage": "hi"'), 'Hindi language tag is missing');
+
+    // Check syllabus modules
+    assert.ok(jsonLdContent.includes('01. Digital Marketing Fundamentals'), 'Module 1 missing');
+    assert.ok(jsonLdContent.includes('12. How to Close Deals and Get Paid Easily'), 'Module 12 missing');
+
+    // Check FAQs
+    assert.ok(jsonLdContent.includes('Is this course suitable for complete beginners?'), 'FAQ 1 missing');
+    assert.ok(jsonLdContent.includes('Can I earn money after this course?'), 'FAQ 6 missing');
+
+    // Check integration in layout.tsx
+    const layoutPath = path.join(projectRoot, 'app', 'layout.tsx');
+    const layoutContent = fs.readFileSync(layoutPath, 'utf-8');
+    assert.ok(layoutContent.includes('import { jsonLd } from "./jsonld";'), 'layout.tsx does not import jsonLd');
+    assert.ok(layoutContent.includes('type="application/ld+json"'), 'application/ld+json script tag missing in layout.tsx');
+  });
+
   await t.test('Runs ESLint check successfully', () => {
     try {
-      execSync('npm run lint', { cwd: projectRoot, stdio: 'pipe' });
+      execSync('npm run lint', { cwd: projectRoot, stdio: 'pipe', shell: true });
       assert.ok(true, 'ESLint check passed');
     } catch (error) {
-      assert.fail(`ESLint checks failed: ${error.stdout.toString()}`);
+      const output = (error.stdout ? error.stdout.toString() : '') + (error.stderr ? error.stderr.toString() : '');
+      assert.fail(`ESLint checks failed: ${output || error.message}`);
     }
   });
 
   await t.test('Runs Next.js production build successfully', () => {
     try {
-      execSync('npm run build', { cwd: projectRoot, stdio: 'pipe' });
+      execSync('npm run build', { cwd: projectRoot, stdio: 'pipe', shell: true });
       assert.ok(true, 'Next.js build passed');
     } catch (error) {
-      assert.fail(`Next.js production build failed: ${error.stdout.toString() || error.message}`);
+      const output = (error.stdout ? error.stdout.toString() : '') + (error.stderr ? error.stderr.toString() : '');
+      assert.fail(`Next.js production build failed: ${output || error.message}`);
     }
   });
 
