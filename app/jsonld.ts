@@ -1,3 +1,5 @@
+import { FAQS } from "@/lib/content";
+
 export const siteUrl = "https://devinedigitalacademy.co.in";
 
 export const jsonLd = {
@@ -23,7 +25,7 @@ export const jsonLd = {
       "url": siteUrl,
       "logo": {
         "@type": "ImageObject",
-        "url": `${siteUrl}/devine_logo.png`,
+        "url": `${siteUrl}/devine_mark.png`,
         "caption": "Devine Digital Academy"
       },
       "image": `${siteUrl}/devine_og_banner.png`,
@@ -219,56 +221,12 @@ export const jsonLd = {
     {
       "@type": "FAQPage",
       "@id": `${siteUrl}/#faq`,
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Is this course suitable for complete beginners?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Absolutely. The course starts from zero — no prior marketing or technical knowledge needed. Mr. Vivek Maurya has specifically designed this for people entering digital marketing for the first time."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I access the course after payment?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Immediately after successful payment, you'll receive login credentials on your email. The course is app-based and accessible 24/7 from your mobile phone."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there lifetime access?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. Once enrolled, you get lifetime access to all 30 video lessons and any future updates added to the curriculum."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Will I receive a certificate?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. Upon completion, you receive an industry-recognized Digital Marketing certificate from Devine Digital Academy that you can showcase to clients and employers."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Why is it priced at only ₹999?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Our mission is to make quality skill development accessible to everyone. While institutes charge ₹10,000–₹20,000, we believe financial barriers shouldn't stop talented people from growing."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I earn money after this course?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. The course is structured around practical, income-generating skills — running ads, getting clients, setting up freelance profiles, and closing deals. Many students start earning within weeks."
-          }
-        }
-      ]
+      // Generated from the same FAQ list the page renders, so they never drift.
+      "mainEntity": FAQS.map((faq) => ({
+        "@type": "Question",
+        "name": faq.q,
+        "acceptedAnswer": { "@type": "Answer", "text": faq.a },
+      })),
     },
     {
       "@type": "VideoObject",

@@ -1,111 +1,142 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const test = require('node:test');
-const assert = require('node:assert');
+const fs = require("fs");
+const path = require("path");
+const { execSync } = require("child_process");
+const test = require("node:test");
+const assert = require("node:assert");
 
-const projectRoot = path.join(__dirname, '..');
-const pagePath = path.join(projectRoot, 'app', 'page.tsx');
+const root = path.join(__dirname, "..");
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf-8");
 
-test('Devine Digital Academy landing page content and integrity tests', async (t) => {
-  
-  await t.test('Page file exists', () => {
-    assert.ok(fs.existsSync(pagePath), 'app/page.tsx does not exist');
+function filesUnder(dir, exts) {
+  const out = [];
+  for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...filesUnder(rel, exts));
+    else if (exts.some((e) => entry.name.endsWith(e))) out.push(rel);
+  }
+  return out;
+}
+
+// Everything that renders visible copy.
+const UI_FILES = ["app/page.tsx", "app/success/page.tsx", "lib/content.ts", ...filesUnder("components", [".tsx"])];
+
+test("Devine Digital Academy landing page", async (t) => {
+  const content = read("lib/content.ts");
+
+  await t.test("content: Razorpay payment link is intact", () => {
+    assert.match(content, /https:\/\/rzp\.io\/rzp\/G9oTVv8Z/);
   });
 
-  const pageContent = fs.readFileSync(pagePath, 'utf-8');
-
-  await t.test('Contains correct Razorpay payment link', () => {
-    const enrollLinkPattern = /https:\/\/rzp\.io\/rzp\/G9oTVv8Z/;
-    assert.ok(enrollLinkPattern.test(pageContent), 'Razorpay payment URL is missing or incorrect');
+  await t.test("content: mentor, price and co-founder title present", () => {
+    assert.ok(content.includes("Mr. Vivek Maurya"));
+    assert.ok(content.includes('"₹999"'));
+    assert.ok(content.includes("Co-Founder, Devine Digital Academy"));
   });
 
-  await t.test('Contains Mr. Vivek Maurya as mentor', () => {
-    assert.ok(pageContent.includes('Mr. Vivek Maurya'), 'Mentor name Vivek Maurya is missing');
+  await t.test("content: all 12 modules, 6 FAQs and 9 reviews present", () => {
+    for (let i = 1; i <= 12; i++) {
+      assert.ok(content.includes(`no: "${String(i).padStart(2, "0")}"`), `module ${i} missing`);
+    }
+    assert.strictEqual((content.match(/\bq: "/g) || []).length, 6, "expected 6 FAQs");
+    for (const name of ["Lakhwinder Chouhan", "Nilofar digital", "Parveen Garg", "Isha Kaushik"]) {
+      assert.ok(content.includes(name), `review from ${name} missing`);
+    }
+    const reviewsBlock = content.slice(content.indexOf("export const REVIEWS"), content.indexOf("export const FAQS"));
+    assert.strictEqual((reviewsBlock.match(/\{ name: "/g) || []).length, 9, "expected 9 reviews");
   });
 
-  await t.test('Contains ₹999 price tags', () => {
-    assert.ok(pageContent.includes('₹999'), 'Course pricing of ₹999 is missing');
-  });
-
-  await t.test('Does not contain unused Clock import from lucide-react', () => {
-    const clockImportPattern = /\bClock\b/;
-    const lucideImport = pageContent.slice(0, pageContent.indexOf('from "lucide-react"'));
-    assert.ok(!clockImportPattern.test(lucideImport), 'Unused Clock import is still present');
-  });
-
-  await t.test('Unescaped quotes have been resolved', () => {
-    // Check that we don't have common unescaped quote occurrences in JSX
-    assert.ok(!pageContent.includes("Tools You'll Master"), 'Unescaped quote "Tools You\'ll Master" found');
-    assert.ok(!pageContent.includes("Industry's most powerful"), 'Unescaped quote "Industry\'s most powerful" found');
-    assert.ok(!pageContent.includes("You'll be equipped to"), 'Unescaped quote "You\'ll be equipped to" found');
-    assert.ok(!pageContent.includes("Don't miss your chance"), 'Unescaped quote "Don\'t miss your chance" found');
-    assert.ok(!pageContent.includes("won't last"), 'Unescaped quote "won\'t last" found');
-  });
-
-  await t.test('Contains co-founder title, reviews, and video embeds from live site migration', () => {
-    assert.ok(pageContent.includes('Mr. Vivek Maurya (Co-Founder, Devine Digital Academy)'), 'Co-founder line in hero is missing');
-    assert.ok(pageContent.includes('Lakhwinder Chouhan'), 'Student review from Lakhwinder Chouhan is missing');
-    assert.ok(pageContent.includes('Nilofar digital'), 'Student review from Nilofar digital is missing');
-    assert.ok(pageContent.includes('2wx8YFyenbc'), 'Main promotional video embed ID is missing');
-    assert.ok(pageContent.includes('eQh4P4bl5TA'), 'Aarti Rai success story video embed ID is missing');
-    assert.ok(pageContent.includes('YqWambOuoC0'), 'Doshant Singh success story video embed ID is missing');
-  });
-
-  await t.test('JSON-LD structured data exists and is complete', () => {
-    const jsonLdPath = path.join(projectRoot, 'app', 'jsonld.ts');
-    assert.ok(fs.existsSync(jsonLdPath), 'app/jsonld.ts does not exist');
-    const jsonLdContent = fs.readFileSync(jsonLdPath, 'utf-8');
-
-    // Schema types present in @graph
-    assert.ok(jsonLdContent.includes('"@type": "WebSite"'), 'WebSite schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "EducationalOrganization"'), 'EducationalOrganization schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "Person"'), 'Person schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "Course"'), 'Course schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "FAQPage"'), 'FAQPage schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "VideoObject"'), 'VideoObject schema missing');
-    assert.ok(jsonLdContent.includes('"@type": "BreadcrumbList"'), 'BreadcrumbList schema missing');
-
-    // Brand and Academy details
-    assert.ok(jsonLdContent.includes('Devine Digital Academy'), 'Brand Devine Digital Academy is missing');
-    assert.ok(jsonLdContent.includes('Mr. Vivek Maurya'), 'Instructor Mr. Vivek Maurya is missing');
-    assert.ok(jsonLdContent.includes('"price": "999"'), 'Course price ₹999 is missing');
-    assert.ok(jsonLdContent.includes('"inLanguage": "hi"'), 'Hindi language tag is missing');
-
-    // Check syllabus modules
-    assert.ok(jsonLdContent.includes('01. Digital Marketing Fundamentals'), 'Module 1 missing');
-    assert.ok(jsonLdContent.includes('12. How to Close Deals and Get Paid Easily'), 'Module 12 missing');
-
-    // Check FAQs
-    assert.ok(jsonLdContent.includes('Is this course suitable for complete beginners?'), 'FAQ 1 missing');
-    assert.ok(jsonLdContent.includes('Can I earn money after this course?'), 'FAQ 6 missing');
-
-    // Check integration in layout.tsx
-    const layoutPath = path.join(projectRoot, 'app', 'layout.tsx');
-    const layoutContent = fs.readFileSync(layoutPath, 'utf-8');
-    assert.ok(layoutContent.includes('import { jsonLd } from "./jsonld";'), 'layout.tsx does not import jsonLd');
-    assert.ok(layoutContent.includes('type="application/ld+json"'), 'application/ld+json script tag missing in layout.tsx');
-  });
-
-  await t.test('Runs ESLint check successfully', () => {
-    try {
-      execSync('npm run lint', { cwd: projectRoot, stdio: 'pipe', shell: true });
-      assert.ok(true, 'ESLint check passed');
-    } catch (error) {
-      const output = (error.stdout ? error.stdout.toString() : '') + (error.stderr ? error.stderr.toString() : '');
-      assert.fail(`ESLint checks failed: ${output || error.message}`);
+  await t.test("content: video IDs present", () => {
+    for (const id of ["2wx8YFyenbc", "YqWambOuoC0", "eQh4P4bl5TA"]) {
+      assert.ok(content.includes(id), `video ${id} missing`);
     }
   });
 
-  await t.test('Runs Next.js production build successfully', () => {
-    try {
-      execSync('npm run build', { cwd: projectRoot, stdio: 'pipe', shell: true });
-      assert.ok(true, 'Next.js build passed');
-    } catch (error) {
-      const output = (error.stdout ? error.stdout.toString() : '') + (error.stderr ? error.stderr.toString() : '');
-      assert.fail(`Next.js production build failed: ${output || error.message}`);
+  await t.test("page: every section is mounted, old share section is gone", () => {
+    const page = read("app/page.tsx");
+    for (const c of ["Hero", "TrustStrip", "AdChallenge", "Curriculum", "Mentor", "Certificate", "Reviews", "HowItWorks", "Pricing", "Faq", "SiteFooter", "MobileDock"]) {
+      assert.ok(page.includes(`<${c}`), `<${c}> not rendered`);
+    }
+    // The only share action allowed is the one-tap WhatsApp challenge link.
+    for (const file of UI_FILES) {
+      assert.ok(!/Spread the Word|whatsapp\.com\/send|sharer\.php/i.test(read(file)), `share UI found in ${file}`);
     }
   });
 
+  await t.test("live ad studio: goals and challenge point at real modules", () => {
+    const modules = new Set([...content.matchAll(/no: "(\d{2})"/g)].map((m) => m[1]));
+    const goals = content.slice(content.indexOf("export const GOALS"), content.indexOf("export function moduleByNo"));
+    const goalRefs = [...goals.matchAll(/modules: \[([^\]]+)\]/g)].flatMap((m) => m[1].match(/\d{2}/g));
+    assert.strictEqual(goalRefs.length, 12, "expected 4 goals x 3 modules");
+    const challenge = content.slice(content.indexOf("export const CHALLENGE"));
+    const challengeRefs = challenge.match(/modules: \[([^\]]+)\]/)[1].match(/\d{2}/g);
+    for (const no of [...goalRefs, ...challengeRefs]) assert.ok(modules.has(no), `module ${no} does not exist`);
+  });
+
+  await t.test("live ad studio: sample numbers are labelled and income is never promised", () => {
+    const challenge = read("components/sections/ad-challenge.tsx");
+    assert.ok(/Illustrative example/.test(challenge), "challenge must say its numbers are illustrative");
+    const goals = content.slice(content.indexOf("export const GOALS"), content.indexOf("export function moduleByNo"));
+    assert.ok(!/₹|earn|lakh|per month/i.test(goals), "goal milestones must describe skills, not income");
+  });
+
+  await t.test("page: nav anchors resolve to section ids", () => {
+    const ids = UI_FILES.map(read).join("\n");
+    for (const anchor of ["curriculum", "mentor", "reviews", "faq", "pricing", "hero", "challenge", "certificate", "how-it-works"]) {
+      assert.ok(ids.includes(`id="${anchor}"`), `missing id="${anchor}"`);
+    }
+  });
+
+  await t.test("copy: no em or en dashes in visible UI copy", () => {
+    for (const file of UI_FILES) {
+      const lines = read(file).split("\n");
+      lines.forEach((line, i) => {
+        assert.ok(!/[—–]/.test(line), `${file}:${i + 1} contains an em/en dash`);
+      });
+    }
+  });
+
+  await t.test("privacy: leads are not stored in the browser or logged", () => {
+    for (const file of UI_FILES) {
+      assert.ok(!read(file).includes("localStorage"), `${file} uses localStorage`);
+    }
+    const route = read("app/api/leads/route.ts");
+    assert.ok(!/console\.\w+\([^)]*\b(name|phone|email)\b\s*[,}]/.test(route), "lead fields are logged");
+  });
+
+  await t.test("structured data: schema types present and FAQ comes from shared content", () => {
+    const jsonLd = read("app/jsonld.ts");
+    for (const type of ["WebSite", "EducationalOrganization", "Person", "Course", "FAQPage", "VideoObject", "BreadcrumbList"]) {
+      assert.ok(jsonLd.includes(`"@type": "${type}"`), `${type} schema missing`);
+    }
+    assert.ok(jsonLd.includes('"price": "999"'));
+    assert.ok(jsonLd.includes('"inLanguage": "hi"'));
+    assert.ok(jsonLd.includes("FAQS.map"), "FAQPage should be generated from lib/content FAQS");
+
+    const layout = read("app/layout.tsx");
+    assert.ok(layout.includes('import { jsonLd } from "./jsonld";'));
+    assert.ok(layout.includes('type="application/ld+json"'));
+  });
+
+  await t.test("fonts: loaded with next/font, not a Google Fonts <link>", () => {
+    const layout = read("app/layout.tsx");
+    assert.ok(layout.includes('from "next/font/google"'));
+    assert.ok(!layout.includes("fonts.googleapis.com"));
+  });
+
+  await t.test("ESLint passes", () => {
+    try {
+      execSync("npm run lint", { cwd: root, stdio: "pipe", shell: true });
+    } catch (error) {
+      assert.fail(`ESLint failed:\n${error.stdout || ""}${error.stderr || ""}`);
+    }
+  });
+
+  await t.test("Next.js production build passes", () => {
+    try {
+      execSync("npm run build", { cwd: root, stdio: "pipe", shell: true });
+    } catch (error) {
+      assert.fail(`Build failed:\n${error.stdout || ""}${error.stderr || ""}`);
+    }
+  });
 });

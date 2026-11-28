@@ -1,7 +1,34 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { jsonLd } from "./jsonld";
 import "./globals.css";
+
+const heading = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-heading",
+  display: "swap",
+});
+
+const body = Geist({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+// Tabular numbers for prices and campaign metrics.
+const mono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-code",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1022" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: "Devine Digital Academy — Master Digital Marketing & Work From Home for ₹999",
@@ -10,11 +37,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Mr. Vivek Maurya", url: "https://devinedigitalacademy.co.in" }],
   creator: "Mr. Vivek Maurya",
   publisher: "Devine Digital Academy",
-  icons: {
-    icon: "/devine_logo.png",
-    shortcut: "/devine_logo.png",
-    apple: "/devine_logo.png",
-  },
+  // Icons come from app/favicon.ico, app/icon.png and app/apple-icon.png (file conventions).
   keywords: [
     "Digital Marketing Course",
     "Learn Digital Marketing Hindi",
@@ -73,15 +96,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en-IN" className={`${heading.variable} ${body.variable} ${mono.variable}`}>
       <body>
         <Script id="fb-pixel" strategy="afterInteractive">
           {`
