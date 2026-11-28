@@ -1,55 +1,62 @@
 import { NextResponse } from "next/server";
 
+// Forwards enroll-form leads to the Google Sheets webhook.
+// The enroll dialog proceeds to payment whatever this returns, so a failure
+// here never blocks checkout. Status codes are still honest so failures show
+// up in logs and monitoring. Lead details are never written to logs.
+
+const PHONE = /^\d{10}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export async function POST(request: Request) {
+  let body: unknown;
   try {
-    const body = await request.json();
-    const { name, phone, email } = body;
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
 
-    // Server-side validation
-    if (!name || !phone || !email) {
-      return NextResponse.json(
-        { error: "Name, Phone, and Email are required fields." },
-        { status: 400 }
-      );
+  const { name, phone, email } = (body ?? {}) as Record<string, unknown>;
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    name.length > 120 ||
+    typeof phone !== "string" ||
+    !PHONE.test(phone) ||
+    typeof email !== "string" ||
+    !EMAIL.test(email) ||
+    email.length > 200
+  ) {
+    return NextResponse.json({ error: "Name, a 10-digit phone and a valid email are required." }, { status: 400 });
+  }
+
+  const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+  if (!webhookUrl) {
+    console.error("[leads] GOOGLE_SHEETS_WEBHOOK_URL is not set; lead was not recorded.");
+    return NextResponse.json({ error: "Lead storage is not configured." }, { status: 503 });
+  }
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name.trim(),
+        phone,
+        email: email.trim(),
+        timestamp: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!response.ok) {
+      console.error(`[leads] Sheets webhook responded ${response.status} ${response.statusText}`);
+      return NextResponse.json({ error: "Could not record lead." }, { status: 502 });
     }
 
-    console.log("Incoming serverless lead submission:", { name, phone, email });
-
-    const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
-    
-    if (webhookUrl) {
-      const maskedUrl = webhookUrl.substring(0, 35) + "..." + (webhookUrl.includes("/exec") ? "/exec" : "");
-      console.log("Forwarding lead to Google Sheets webhook at:", maskedUrl);
-      
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          phone,
-          email,
-          timestamp: new Date().toISOString(),
-        }),
-      });
-
-      console.log("Google Sheets response status:", response.status, response.statusText);
-      const resText = await response.text();
-      console.log("Google Sheets response body:", resText);
-
-      if (!response.ok) {
-        console.error("Failed to forward lead to Google Sheets webhook:", response.statusText);
-      }
-    } else {
-      console.warn("GOOGLE_SHEETS_WEBHOOK_URL environment variable is NOT defined. Check your .env file.");
-    }
-
-    // Return success to the client so that the checkout flow is never blocked
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error("Error processing serverless lead submission:", err);
-    // Graceful fallback to avoid blocking the checkout redirection in the frontend
-    return NextResponse.json({ success: true });
+    console.error("[leads] Sheets webhook request failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Could not record lead." }, { status: 502 });
   }
 }

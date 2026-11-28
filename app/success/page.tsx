@@ -1,107 +1,83 @@
 "use client";
 import { useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { CheckCircle2, ArrowRight, AppWindow, Mail, Sparkles } from "lucide-react";
+import { ArrowLeft, CircleCheck, Mail, Smartphone } from "lucide-react";
+import { Container, Wordmark } from "@/components/ui";
+import { SUPPORT_EMAIL } from "@/lib/content";
+
+const STEPS = [
+  {
+    icon: Mail,
+    title: "Check your email",
+    body: "Your course login details and app instructions are on their way to the email you used at checkout.",
+  },
+  {
+    icon: Smartphone,
+    title: "Open the mobile app",
+    body: "Sign in to watch all 30 lessons, any time, on your phone or tablet.",
+  },
+];
 
 export default function Success() {
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const fbWindow = window as unknown as { fbq?: (event: string, action: string, data?: Record<string, unknown>) => void };
-      if (fbWindow.fbq) {
-        fbWindow.fbq('track', 'Purchase', { value: 999.00, currency: 'INR' });
-      }
-    }
+    // NOTE: unchanged from the previous version. This fires on every visit to
+    // /success, not only after a confirmed payment. See README "Open questions".
+    const fbWindow = window as unknown as {
+      fbq?: (event: string, action: string, data?: Record<string, unknown>) => void;
+    };
+    fbWindow.fbq?.("track", "Purchase", { value: 999.0, currency: "INR" });
   }, []);
 
   return (
-    <div className="grain-overlay" style={{ background: "var(--cream)", minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-      
-      {/* NAV */}
-      <nav style={{ background: "rgba(250,247,242,0.92)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--mist)", position: "sticky", top: 0, zIndex: 100 }}>
-        <div className="nav-container">
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <Image
-              src="/devine_logo.png"
-              alt="Devine Digital Academy Logo"
-              width={38}
-              height={38}
-              style={{
-                borderRadius: 6,
-                objectFit: "contain"
-              }}
-            />
-            <div>
-              <div style={{ fontFamily: "Playfair Display, serif", fontWeight: 700, fontSize: "1rem", color: "var(--ink)", lineHeight: 1.1 }}>Devine Digital</div>
-              <div style={{ fontFamily: "DM Mono, monospace", fontSize: "0.62rem", color: "var(--slate)", letterSpacing: "0.12em", textTransform: "uppercase" }}>Academy</div>
-            </div>
-          </div>
-          <Link href="/" className="footer-link" style={{ fontSize: "0.9rem", color: "var(--slate)", textDecoration: "none" }}>
-            &larr; Back to Home
+    <div className="flex min-h-[100dvh] flex-col">
+      <header className="border-b border-line/70">
+        <Container className="flex h-16 items-center justify-between">
+          <Link href="/" aria-label="Devine Digital Academy home">
+            <Wordmark />
           </Link>
-        </div>
-      </nav>
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Home
+          </Link>
+        </Container>
+      </header>
 
-      {/* CONTENT */}
-      <main style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 24px" }}>
-        <div className="card-hover" style={{ background: "var(--warm-white)", border: "1px solid var(--mist)", borderRadius: 20, padding: "48px 32px", maxWidth: 540, width: "100%", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.05)", position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: "linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold))" }} />
-          
-          <div style={{ width: 72, height: 72, background: "rgba(42,92,69,0.1)", color: "var(--accent)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
-            <CheckCircle2 size={38} />
+      <main className="flex flex-1 items-center py-12 md:py-20">
+        <Container className="max-w-xl">
+          <div className="card soft-shadow p-8 sm:p-10">
+            <span className="grid size-14 place-items-center rounded-full bg-accent text-on-accent">
+              <CircleCheck size={28} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <p className="mt-6 text-sm font-semibold text-accent-text">Payment successful</p>
+            <h1 className="mt-2 font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-balance">
+              Welcome to Devine Digital Academy
+            </h1>
+            <p className="mt-4 text-lg leading-relaxed text-ink-2">
+              Thank you for enrolling. Here is how to start your first lesson.
+            </p>
+
+            <ol className="mt-8 grid gap-5">
+              {STEPS.map(({ icon: Icon, title, body }) => (
+                <li key={title} className="flex gap-4">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-accent-text">
+                    <Icon size={18} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-semibold">{title}</p>
+                    <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <p className="mt-8 border-t border-line pt-6 text-sm text-ink-2">
+              Need help or did not get the email? Write to{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-accent-text underline-offset-4 hover:underline">
+                {SUPPORT_EMAIL}
+              </a>
+            </p>
           </div>
-
-          <div style={{ fontFamily: "DM Mono, monospace", fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-            <Sparkles size={12} /> Payment Successful <Sparkles size={12} />
-          </div>
-          
-          <h1 style={{ fontFamily: "Playfair Display, serif", fontSize: "2.2rem", fontWeight: 800, color: "var(--ink)", marginBottom: 16, lineHeight: 1.2 }}>
-            Welcome to Devine Digital Academy!
-          </h1>
-          
-          <p style={{ color: "var(--slate)", fontSize: "1.05rem", lineHeight: 1.6, marginBottom: 32 }}>
-            Thank you for enrolling in our certification course. You have taken a huge step toward building high-income digital marketing skills!
-          </p>
-
-          <div className="divider-line" style={{ margin: "0 auto 24px" }} />
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 16, textAlign: "left", background: "var(--cream)", border: "1px solid var(--mist)", borderRadius: 12, padding: 20, marginBottom: 32 }}>
-            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--ink)", marginBottom: 4 }}>Next Steps to Start Learning:</div>
-            
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <div style={{ color: "var(--accent)", marginTop: 2 }}><Mail size={16} /></div>
-              <div style={{ fontSize: "0.88rem", color: "var(--slate)", lineHeight: 1.5 }}>
-                <strong style={{ color: "var(--ink)" }}>Check your Email:</strong> We have sent your course login credentials and app instructions to your registered email address.
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <div style={{ color: "var(--accent)", marginTop: 2 }}><AppWindow size={16} /></div>
-              <div style={{ fontSize: "0.88rem", color: "var(--slate)", lineHeight: 1.5 }}>
-                <strong style={{ color: "var(--ink)" }}>Download our Mobile App:</strong> Access all 30 video lessons anytime, 24/7 on your mobile or tablet.
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Link href="/" className="btn-primary" style={{ width: "100%", justifyContent: "center", padding: "14px" }}>
-              Go back to Home <ArrowRight size={16} />
-            </Link>
-            <div style={{ fontSize: "0.78rem", color: "var(--slate)" }}>
-              Need help? Contact support at <strong style={{ color: "var(--ink)" }}>support@devinedigitalacademy.co.in</strong>
-            </div>
-          </div>
-
-        </div>
+        </Container>
       </main>
-
-      {/* FOOTER */}
-      <footer style={{ background: "#080807", padding: "24px", borderTop: "1px solid rgba(255,255,255,0.06)", textAlign: "center" }}>
-        <div style={{ color: "rgba(250,247,242,0.3)", fontSize: "0.78rem", fontFamily: "DM Mono, monospace" }}>
-          &copy; 2026 Devine Digital Academy &bull; All rights reserved
-        </div>
-      </footer>
-
     </div>
   );
 }
